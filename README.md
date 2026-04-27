@@ -1,36 +1,74 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# QueueLess
+
+QueueLess is a basic multi-tenant queue and order management SaaS for local food vendors.
+
+It is built as a single JavaScript Next.js App Router application with TailwindCSS. The backend is implemented with Next.js route handlers so frontend and backend live together in one deployable app. MongoDB is modeled with shared-database, tenantId-based isolation.
+
+## Working MongoDB Flow
+
+The visible app reads and writes data through MongoDB-backed API routes. Start from `/register` to create your first vendor tenant.
+
+- `http://localhost:3000` - QueueLess platform home
+- `http://localhost:3000/login` - choose an existing tenant
+- `http://localhost:3000/register` - create a new vendor tenant in MongoDB
+- `http://your-tenant.localhost:3000` - tenant public QR/customer page
+- `http://your-tenant.localhost:3000/admin/dashboard` - private tenant admin dashboard
+- `http://your-tenant.localhost:3000/admin/menu` - tenant menu management
+- `http://your-tenant.localhost:3000/admin/orders` - tenant order board
+- `http://your-tenant.localhost:3000/admin/queue` - tenant live queue
+- `http://your-tenant.localhost:3000/admin/display` - tenant shop TV display
+
+The preferred product URL shape is subdomain-first. Public pages live at `tenant.yourdomain.com`; private admin pages live under `tenant.yourdomain.com/admin/*`.
+
+## Backend
+
+Core API routes:
+
+- `GET /api/tenants`
+- `POST /api/tenants/register`
+- `GET /api/tenants/[tenantSlug]`
+- `POST /api/tenants/[tenantSlug]/menu`
+- `PATCH /api/tenants/[tenantSlug]/menu/[itemId]`
+- `POST /api/tenants/[tenantSlug]/orders`
+- `PATCH /api/tenants/[tenantSlug]/orders/[orderId]`
+- `PATCH /api/tenants/[tenantSlug]/queue/next`
+- `POST /api/auth/register`
+- `POST /api/auth/login`
+- `POST /api/auth/refresh`
+- `GET /api/menu`
+- `POST /api/menu`
+- `GET /api/orders`
+- `POST /api/orders`
+- `PATCH /api/queue/next`
+
+Tenant context is resolved from `x-tenant-slug`, `/shop/[tenantSlug]`, or a vendor subdomain such as `vendor1.app.com`.
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
+npm install
+cp .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+Register a vendor, log in with that vendor owner account, then try:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- clicking `Call next token`
+- advancing orders
+- adding or pausing menu items
+- placing a customer order from `http://your-tenant.localhost:3000`
+- creating another vendor and confirming each tenant has isolated data
 
-## Learn More
+For Mongo-backed API testing, set MongoDB/JWT values in `.env.local` and see [docs/TESTING.md](docs/TESTING.md).
 
-To learn more about Next.js, take a look at the following resources:
+## Deployment
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Recommended production split:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Vercel for the Next.js frontend and API route handlers.
+- MongoDB Atlas for the database.
+- Render/Railway/Fly.io for a future dedicated Socket.io worker if true WebSocket queue updates are needed.
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The current app uses REST endpoints and display-friendly pages. Add Socket.io or server-sent events when you are ready for live multi-device queue sync.

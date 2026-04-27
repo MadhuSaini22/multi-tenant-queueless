@@ -1,65 +1,60 @@
-import Image from "next/image";
+import Link from "next/link";
+import { headers } from "next/headers";
+import TenantCards from "@/components/TenantCards";
+import { listTenants } from "@/services/tenant-service";
 
-export default function Home() {
+function getBaseUrl(headerStore) {
+  const host = headerStore.get("host") || "localhost:3000";
+  const proto = headerStore.get("x-forwarded-proto") || "http";
+  const [hostname, port] = host.split(":");
+  const isIpv4 = /^\d{1,3}(\.\d{1,3}){3}$/.test(hostname);
+  const portPart = port ? `:${port}` : "";
+
+  if (hostname === "localhost" || hostname.endsWith(".localhost") || isIpv4) {
+    return { protocol: proto, host: `localhost${portPart}` };
+  }
+
+  const parts = hostname.split(".");
+  const baseHost = parts.length > 2 ? parts.slice(1).join(".") : hostname;
+  return { protocol: proto, host: `${baseHost}${portPart}` };
+}
+
+export default async function Home() {
+  const baseUrl = getBaseUrl(await headers());
+  const tenants = await listTenants();
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.js file.
+    <main className="min-h-screen bg-[#f7f5ef]">
+      <header className="border-b border-black/10">
+        <div className="shell flex min-h-16 items-center justify-between">
+          <Link href="/" className="flex items-center gap-3">
+            <span className="grid h-9 w-9 place-items-center rounded-md bg-[#176b5d] text-sm font-black text-white">QL</span>
+            <span className="font-bold">QueueLess</span>
+          </Link>
+          <div className="flex gap-2">
+            <Link className="btn-secondary" href="/login">Login</Link>
+            <Link className="btn-primary" href="/register">Register vendor</Link>
+          </div>
+        </div>
+      </header>
+
+      <section className="shell grid min-h-[calc(100vh-4rem)] items-center gap-10 py-10 lg:grid-cols-[1.05fr_0.95fr]">
+        <div>
+          <p className="mb-4 text-sm font-semibold uppercase tracking-[0.18em] text-[#176b5d]">Multi-tenant food queue SaaS</p>
+          <h1 className="max-w-3xl text-5xl font-black leading-[1.02] tracking-normal text-[#1b1b18] sm:text-6xl">
+            QueueLess keeps local counters moving.
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="mt-5 max-w-2xl text-lg leading-8 text-black/65">
+            Vendors get isolated tenant URLs, QR ordering, live tokens, menu controls, and a simple order board. Customers scan a vendor QR code and join only that vendor&apos;s queue.
           </p>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <Link className="btn-primary" href="/login">Open tenant login</Link>
+            <Link className="btn-secondary" href="/register">Register vendor</Link>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+
+        <TenantCards tenants={tenants} baseUrl={baseUrl} />
+      </section>
+    </main>
   );
 }
