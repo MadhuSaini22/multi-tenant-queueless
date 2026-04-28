@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { fail, ok, parseBody } from "@/lib/api";
 import { createTenant } from "@/services/tenant-service";
+import { SESSION_COOKIE, sessionCookieOptions, signSession, signTenantHandoff } from "@/lib/session";
 
 export const runtime = "nodejs";
 
@@ -20,7 +21,14 @@ export async function POST(request) {
   try {
     const result = await createTenant(parsed.data);
     if (result.exists) return fail("Tenant slug already exists", 409);
-    return ok(result.tenant, 201);
+
+    const response = ok({
+      tenant: result.tenant,
+      user: result.user,
+      handoffToken: signTenantHandoff(result),
+    }, 201);
+    response.cookies.set(SESSION_COOKIE, signSession(result), sessionCookieOptions());
+    return response;
   } catch (error) {
     return fail(error.message, 500);
   }

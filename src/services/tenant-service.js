@@ -96,7 +96,7 @@ export async function createTenant(data) {
     },
   });
 
-  await User.create({
+  const ownerUser = await User.create({
     tenantId: tenant._id,
     name: data.owner,
     email: data.email,
@@ -109,7 +109,16 @@ export async function createTenant(data) {
     { tenantId: tenant._id, name: "Cold Drink", price: 45, prepMinutes: 2, active: true },
   ]);
 
-  return { exists: false, tenant: tenantPublic(tenant) };
+  return {
+    exists: false,
+    tenant: tenantPublic(tenant),
+    user: {
+      id: ownerUser._id.toString(),
+      name: ownerUser.name,
+      email: ownerUser.email,
+      role: ownerUser.role,
+    },
+  };
 }
 
 export async function createMenuItem(slug, data) {
@@ -184,7 +193,7 @@ export async function callNextToken(slug) {
   const next = await QueueToken.findOneAndUpdate(
     { tenantId: tenant._id, status: { $in: ["Pending", "Preparing"] } },
     { status: "Ready", calledAt: new Date() },
-    { new: true, sort: { createdAt: 1 } }
+    { returnDocument: "after", sort: { createdAt: 1 } }
   );
 
   if (next) {

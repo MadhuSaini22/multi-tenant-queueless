@@ -7,7 +7,6 @@ import { useGlobalLoader } from "@/components/GlobalLoaderProvider";
 import StatusBadge from "@/components/StatusBadge";
 import { tenantUrl } from "@/lib/tenant-url";
 
-const SESSION_KEY = "queueless-session";
 const statusOrder = ["Pending", "Preparing", "Ready", "Completed"];
 
 function itemSummary(order) {
@@ -36,11 +35,11 @@ function getMetrics(tenant) {
 
 async function api(path, options, loader) {
   loader?.start();
-  const response = await fetch(path, {
-    headers: { "Content-Type": "application/json", ...(options?.headers || {}) },
-    ...options,
-  });
   try {
+    const response = await fetch(path, {
+      headers: { "Content-Type": "application/json", ...(options?.headers || {}) },
+      ...options,
+    });
     const payload = await response.json();
     if (!response.ok || !payload.ok) {
       throw new Error(payload.error || "Request failed");
@@ -123,8 +122,7 @@ export function LoginPage({ initialTenant = "" }) {
         method: "POST",
         body: JSON.stringify({ slug, email, password }),
       }, loader);
-      localStorage.setItem(SESSION_KEY, JSON.stringify({ tenantSlug: result.tenant.slug, role: result.user.role }));
-      window.location.href = tenantUrl(result.tenant.slug, "/admin/dashboard");
+      window.location.href = tenantUrl(result.tenant.slug, `/auth/complete?token=${encodeURIComponent(result.handoffToken)}`);
     } catch (requestError) {
       setError(requestError.message);
     }
@@ -219,12 +217,11 @@ export function RegisterPage() {
     const slug = form.slug || form.vendorName.toLowerCase().replace(/[^a-z0-9]+/g, "-");
     setError("");
     try {
-      await api("/api/tenants/register", {
+      const result = await api("/api/tenants/register", {
         method: "POST",
         body: JSON.stringify({ ...form, slug }),
       }, loader);
-      localStorage.setItem(SESSION_KEY, JSON.stringify({ tenantSlug: slug, role: "Owner" }));
-      window.location.href = tenantUrl(slug, "/admin/dashboard");
+      window.location.href = tenantUrl(result.tenant.slug, `/auth/complete?token=${encodeURIComponent(result.handoffToken)}`);
     } catch (requestError) {
       setError(requestError.message);
     }
@@ -260,15 +257,22 @@ export function TenantWorkspace({ tenantSlug, view }) {
   const [cartItemId, setCartItemId] = useState("");
   const [lastToken, setLastToken] = useState("");
 
-  useEffect(() => {
-    const session = JSON.parse(localStorage.getItem(SESSION_KEY) || "{}");
-    if (view !== "shop" && session.tenantSlug !== tenantSlug) {
-      localStorage.setItem(SESSION_KEY, JSON.stringify({ tenantSlug, role: "Owner" }));
-    }
-  }, [tenantSlug, view]);
-
   if (loading) {
-    return <main className="shell py-10">Loading QueueLess from MongoDB...</main>;
+    return (
+      <main className="min-h-screen bg-[#f7f5ef]">
+        <section className="shell py-8">
+          <div className="panel p-6">
+            <div className="h-4 w-36 animate-pulse rounded-full bg-black/10" />
+            <div className="mt-4 h-10 w-64 max-w-full animate-pulse rounded-md bg-black/10" />
+            <div className="mt-6 grid gap-4 md:grid-cols-3">
+              <div className="h-28 animate-pulse rounded-md bg-black/10" />
+              <div className="h-28 animate-pulse rounded-md bg-black/10" />
+              <div className="h-28 animate-pulse rounded-md bg-black/10" />
+            </div>
+          </div>
+        </section>
+      </main>
+    );
   }
 
   if (!tenant || error) {
